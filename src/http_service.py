@@ -99,6 +99,62 @@ def _task_public_status(task: dict[str, Any]) -> str:
     return raw
 
 
+def _build_license_file_stats(results: dict[str, Any]) -> list[dict[str, Any]]:
+    tree = results.get("license_tree:")
+    if not isinstance(tree, dict):
+        return []
+
+    license_to_files: dict[str, set[str]] = {}
+
+    def walk(node: Any, parent_path: str) -> None:
+        if not isinstance(node, dict):
+            return
+        name = node.get("name")
+        node_name = name if isinstance(name, str) else ""
+        children = node.get("children")
+        if not isinstance(children, list):
+            children = []
+
+        current_path = parent_path
+        if node_name and node_name != "project":
+            current_path = f"{parent_path}/{node_name}" if parent_path else node_name
+
+        if not children:
+            values = node.get("value")
+            if not isinstance(values, list):
+                values = [values] if values else []
+            if not current_path:
+                return
+            for item in values:
+                if not isinstance(item, str) or not item:
+                    continue
+                license_to_files.setdefault(item, set()).add(current_path)
+            return
+
+        for child in children:
+            walk(child, current_path)
+
+    walk(tree, "")
+
+    stats: list[dict[str, Any]] = []
+    for license_key in sorted(license_to_files):
+        files = sorted(license_to_files[license_key])
+        stats.append(
+            {
+                "license": license_key,
+                "file_count": len(files),
+                "files": files,
+            }
+        )
+    return stats
+
+
+def _decorate_results(results: dict[str, Any]) -> dict[str, Any]:
+    decorated = dict(results)
+    decorated["license_file_stats"] = _build_license_file_stats(results)
+    return decorated
+
+
 def _clone_repo(repo_url: str, target_dir: Path) -> None:
     if target_dir.exists():
         shutil.rmtree(target_dir, ignore_errors=True)
@@ -401,7 +457,7 @@ def get_task_result(task_id: str) -> dict[str, Any]:
         "repo_name": task.get("repo_name"),
         "repo_id": task.get("repo_id"),
         "repo_url": task.get("repo_url"),
-        "results": task.get("result") or {},
+        "results": _decorate_results(task.get("result") or {}),
         "timestamp": task.get("updated_at", _ts()),
     }
 
@@ -430,7 +486,7 @@ def query_metrics(payload: RepoUrlRequest) -> dict[str, Any]:
         "task_status": "success",
         "repo_name": rec.get("repo_name"),
         "repo_id": rec.get("repo_id"),
-        "results": rec.get("results") or {},
+        "results": _decorate_results(rec.get("results") or {}),
         "timestamp": rec.get("timestamp", _ts()),
     }
 
