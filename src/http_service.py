@@ -99,11 +99,28 @@ def _task_public_status(task: dict[str, Any]) -> str:
     return raw
 
 
+def _build_license_categories(results: dict[str, Any]) -> dict[str, str]:
+    categories: dict[str, str] = {}
+    license_count = results.get("license_count:")
+    if not isinstance(license_count, list):
+        return categories
+
+    for item in license_count:
+        if not isinstance(item, dict):
+            continue
+        name = item.get("name")
+        category = item.get("category")
+        if isinstance(name, str) and name and isinstance(category, str):
+            categories[name] = category
+    return categories
+
+
 def _build_license_file_stats(results: dict[str, Any]) -> list[dict[str, Any]]:
     tree = results.get("license_tree:")
     if not isinstance(tree, dict):
         return []
 
+    license_categories = _build_license_categories(results)
     license_to_files: dict[str, set[str]] = {}
 
     def walk(node: Any, parent_path: str) -> None:
@@ -142,6 +159,7 @@ def _build_license_file_stats(results: dict[str, Any]) -> list[dict[str, Any]]:
         stats.append(
             {
                 "license": license_key,
+                "category": license_categories.get(license_key, ""),
                 "file_count": len(files),
                 "files": files,
             }
@@ -151,6 +169,8 @@ def _build_license_file_stats(results: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _decorate_results(results: dict[str, Any]) -> dict[str, Any]:
     decorated = dict(results)
+    conflicts = decorated.get("license_conflict:")
+    decorated["conflict_count"] = len(conflicts) if isinstance(conflicts, list) else 0
     decorated["license_file_stats"] = _build_license_file_stats(results)
     return decorated
 

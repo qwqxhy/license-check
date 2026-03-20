@@ -1,0 +1,1100 @@
+{
+  "repo_url": "https://github.com/edavis10/cruisecontrolrb.git",
+  "repo_ref": null,
+  "repo_path": "/tmp/license-batch-run/run_20260302_192234/clones/batch_000011/cruisecontrolrb-881f84a972",
+  "success": true,
+  "message": "0",
+  "duration_sec": 618.019,
+  "finished_at": "2026-03-02T22:20:08+00:00",
+  "results": {
+    "license:": [
+      "apache-2.0"
+    ],
+    "file_number": 1399,
+    "license_file:": "LICENSE",
+    "dual_license:": false,
+    "has_license:": 84,
+    "no_license:": 1315,
+    "license_kind:": 8,
+    "license_total:": 67,
+    "license_count:": [
+      {
+        "name": "mit",
+        "category": "Permissive",
+        "count": 53
+      },
+      {
+        "name": "bsd-new",
+        "category": "Permissive",
+        "count": 4
+      },
+      {
+        "name": "apache-2.0",
+        "category": "Permissive",
+        "count": 3
+      },
+      {
+        "name": "generic-exception",
+        "category": "Unstated License",
+        "count": 2
+      },
+      {
+        "name": "gpl-3.0-plus",
+        "category": "Copyleft",
+        "count": 2
+      },
+      {
+        "name": "gpl-2.0-plus",
+        "category": "Copyleft",
+        "count": 1
+      },
+      {
+        "name": "lgpl-2.0-plus",
+        "category": "Copyleft Limited",
+        "count": 1
+      },
+      {
+        "name": "gpl-2.0",
+        "category": "Copyleft",
+        "count": 1
+      }
+    ],
+    "license_conflict:": [
+      {
+        "pfile": "LICENSE",
+        "cfile": "vendor/rails/activesupport/lib/active_support/breakpoint.rb",
+        "conflict": [
+          {
+            "plicense": "apache-2.0",
+            "clicense": "gpl-3.0-plus",
+            "term": [
+              "代码开源",
+              "相同许可证",
+              "专利使用"
+            ]
+          }
+        ]
+      },
+      {
+        "pfile": "LICENSE",
+        "cfile": "vendor/rails/railties/lib/breakpoint.rb",
+        "conflict": [
+          {
+            "plicense": "apache-2.0",
+            "clicense": "gpl-3.0-plus",
+            "term": [
+              "代码开源",
+              "相同许可证",
+              "专利使用"
+            ]
+          }
+        ]
+      }
+    ],
+    "license_tree:": {
+      "name": "project",
+      "value": [
+        "apache-2.0"
+      ],
+      "has_conflict": true,
+      "is_guide": true,
+      "collapsed": true,
+      "children": [
+        {
+          "name": "app",
+          "value": [],
+          "has_conflict": false,
+          "is_guide": false,
+          "collapsed": false,
+          "children": [
+            {
+              "name": "views",
+              "value": [],
+              "has_conflict": false,
+              "is_guide": false,
+              "collapsed": false,
+              "children": [
+                {
+                  "name": "documentation",
+                  "value": [
+                    "apache-2.0"
+                  ],
+                  "has_conflict": false,
+                  "is_guide": false,
+                  "collapsed": false,
+                  "children": [
+                    {
+                      "name": "contributing.red",
+                      "value": [
+                        "apache-2.0"
+                      ],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "lib",
+          "value": [],
+          "has_conflict": false,
+          "is_guide": false,
+          "collapsed": false,
+          "children": [
+            {
+              "name": "redcloth.rb",
+              "value": [
+                "bsd-new"
+              ],
+              "has_conflict": false,
+              "is_guide": false,
+              "collapsed": false,
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "public",
+          "value": [],
+          "has_conflict": false,
+          "is_guide": false,
+          "collapsed": false,
+          "children": [
+            {
+              "name": "javascripts",
+              "value": [],
+              "has_conflict": false,
+              "is_guide": false,
+              "collapsed": false,
+              "children": [
+                {
+                  "name": "controls.js",
+                  "value": [
+                    "mit"
+                  ],
+                  "has_conflict": false,
+                  "is_guide": false,
+                  "collapsed": false,
+                  "children": []
+                },
+                {
+                  "name": "dragdrop.js",
+                  "value": [
+                    "mit"
+                  ],
+                  "has_conflict": false,
+                  "is_guide": false,
+                  "collapsed": false,
+                  "children": []
+                },
+                {
+                  "name": "effects.js",
+                  "value": [
+                    "mit"
+                  ],
+                  "has_conflict": false,
+                  "is_guide": false,
+                  "collapsed": false,
+                  "children": []
+                },
+                {
+                  "name": "prototype.js",
+                  "value": [
+                    "mit"
+                  ],
+                  "has_conflict": false,
+                  "is_guide": false,
+                  "collapsed": false,
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "thoughtworks_studios",
+              "value": [],
+              "has_conflict": false,
+              "is_guide": false,
+              "collapsed": false,
+              "children": [
+                {
+                  "name": "fonts.css",
+                  "value": [
+                    "bsd-new"
+                  ],
+                  "has_conflict": false,
+                  "is_guide": false,
+                  "collapsed": false,
+                  "children": []
+                },
+                {
+                  "name": "grids.css",
+                  "value": [
+                    "bsd-new"
+                  ],
+                  "has_conflict": false,
+                  "is_guide": false,
+                  "collapsed": false,
+                  "children": []
+                },
+                {
+                  "name": "reset.css",
+                  "value": [
+                    "bsd-new"
+                  ],
+                  "has_conflict": false,
+                  "is_guide": false,
+                  "collapsed": false,
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "test",
+          "value": [],
+          "has_conflict": false,
+          "is_guide": false,
+          "collapsed": false,
+          "children": [
+            {
+              "name": "fixtures",
+              "value": [],
+              "has_conflict": false,
+              "is_guide": false,
+              "collapsed": false,
+              "children": [
+                {
+                  "name": "svn-repo",
+                  "value": [],
+                  "has_conflict": false,
+                  "is_guide": false,
+                  "collapsed": false,
+                  "children": [
+                    {
+                      "name": "db",
+                      "value": [],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": [
+                        {
+                          "name": "revs",
+                          "value": [],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": [
+                            {
+                              "name": "11",
+                              "value": [
+                                "mit"
+                              ],
+                              "has_conflict": false,
+                              "is_guide": false,
+                              "collapsed": false,
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "vendor",
+          "value": [],
+          "has_conflict": false,
+          "is_guide": true,
+          "collapsed": false,
+          "children": [
+            {
+              "name": "plugins",
+              "value": [],
+              "has_conflict": false,
+              "is_guide": false,
+              "collapsed": false,
+              "children": [
+                {
+                  "name": "mocha-0.5.1",
+                  "value": [],
+                  "has_conflict": false,
+                  "is_guide": false,
+                  "collapsed": false,
+                  "children": [
+                    {
+                      "name": "Rakefile",
+                      "value": [
+                        "mit"
+                      ],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": []
+                    },
+                    {
+                      "name": "RELEASE",
+                      "value": [
+                        "mit"
+                      ],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "rails",
+              "value": [],
+              "has_conflict": false,
+              "is_guide": true,
+              "collapsed": false,
+              "children": [
+                {
+                  "name": "actionmailer",
+                  "value": [],
+                  "has_conflict": false,
+                  "is_guide": false,
+                  "collapsed": false,
+                  "children": [
+                    {
+                      "name": "CHANGELOG",
+                      "value": [
+                        "mit"
+                      ],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": []
+                    },
+                    {
+                      "name": "Rakefile",
+                      "value": [
+                        "mit"
+                      ],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": []
+                    },
+                    {
+                      "name": "lib",
+                      "value": [],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": [
+                        {
+                          "name": "action_mailer.rb",
+                          "value": [
+                            "mit"
+                          ],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": []
+                        },
+                        {
+                          "name": "action_mailer",
+                          "value": [],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": [
+                            {
+                              "name": "vendor",
+                              "value": [],
+                              "has_conflict": false,
+                              "is_guide": false,
+                              "collapsed": false,
+                              "children": [
+                                {
+                                  "name": "text",
+                                  "value": [],
+                                  "has_conflict": false,
+                                  "is_guide": false,
+                                  "collapsed": false,
+                                  "children": [
+                                    {
+                                      "name": "format.rb",
+                                      "value": [
+                                        "gpl-2.0",
+                                        "gpl-2.0-plus",
+                                        "generic-exception"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    }
+                                  ]
+                                },
+                                {
+                                  "name": "tmail",
+                                  "value": [],
+                                  "has_conflict": false,
+                                  "is_guide": false,
+                                  "collapsed": false,
+                                  "children": [
+                                    {
+                                      "name": "address.rb",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "base64.rb",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "config.rb",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "encode.rb",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "facade.rb",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "header.rb",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "info.rb",
+                                      "value": [
+                                        "mit",
+                                        "lgpl-2.0-plus"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "mail.rb",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "mailbox.rb",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "net.rb",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "obsolete.rb",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "parser.rb",
+                                      "value": [
+                                        "mit",
+                                        "generic-exception"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "port.rb",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "scanner.rb",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "scanner_r.rb",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "stringio.rb",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "utils.rb",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "actionpack",
+                  "value": [],
+                  "has_conflict": false,
+                  "is_guide": false,
+                  "collapsed": false,
+                  "children": [
+                    {
+                      "name": "CHANGELOG",
+                      "value": [
+                        "mit"
+                      ],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": []
+                    },
+                    {
+                      "name": "Rakefile",
+                      "value": [
+                        "mit"
+                      ],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": []
+                    },
+                    {
+                      "name": "lib",
+                      "value": [],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": [
+                        {
+                          "name": "action_controller.rb",
+                          "value": [
+                            "mit"
+                          ],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": []
+                        },
+                        {
+                          "name": "action_pack.rb",
+                          "value": [
+                            "mit"
+                          ],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": []
+                        },
+                        {
+                          "name": "action_view.rb",
+                          "value": [
+                            "mit"
+                          ],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": []
+                        },
+                        {
+                          "name": "action_view",
+                          "value": [],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": [
+                            {
+                              "name": "helpers",
+                              "value": [],
+                              "has_conflict": false,
+                              "is_guide": false,
+                              "collapsed": false,
+                              "children": [
+                                {
+                                  "name": "javascripts",
+                                  "value": [],
+                                  "has_conflict": false,
+                                  "is_guide": false,
+                                  "collapsed": false,
+                                  "children": [
+                                    {
+                                      "name": "controls.js",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "dragdrop.js",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "effects.js",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    },
+                                    {
+                                      "name": "prototype.js",
+                                      "value": [
+                                        "mit"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "actionwebservice",
+                  "value": [],
+                  "has_conflict": false,
+                  "is_guide": false,
+                  "collapsed": false,
+                  "children": [
+                    {
+                      "name": "CHANGELOG",
+                      "value": [
+                        "mit"
+                      ],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": []
+                    },
+                    {
+                      "name": "Rakefile",
+                      "value": [
+                        "mit"
+                      ],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": []
+                    },
+                    {
+                      "name": "setup.rb",
+                      "value": [
+                        "mit"
+                      ],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": []
+                    },
+                    {
+                      "name": "lib",
+                      "value": [],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": [
+                        {
+                          "name": "action_web_service.rb",
+                          "value": [
+                            "mit"
+                          ],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "activerecord",
+                  "value": [],
+                  "has_conflict": false,
+                  "is_guide": false,
+                  "collapsed": false,
+                  "children": [
+                    {
+                      "name": "CHANGELOG",
+                      "value": [
+                        "mit"
+                      ],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": []
+                    },
+                    {
+                      "name": "lib",
+                      "value": [],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": [
+                        {
+                          "name": "active_record.rb",
+                          "value": [
+                            "mit"
+                          ],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": []
+                        },
+                        {
+                          "name": "active_record",
+                          "value": [],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": [
+                            {
+                              "name": "locking",
+                              "value": [],
+                              "has_conflict": false,
+                              "is_guide": false,
+                              "collapsed": false,
+                              "children": [
+                                {
+                                  "name": "pessimistic.rb",
+                                  "value": [
+                                    "mit"
+                                  ],
+                                  "has_conflict": false,
+                                  "is_guide": false,
+                                  "collapsed": false,
+                                  "children": []
+                                }
+                              ]
+                            },
+                            {
+                              "name": "vendor",
+                              "value": [],
+                              "has_conflict": false,
+                              "is_guide": false,
+                              "collapsed": false,
+                              "children": [
+                                {
+                                  "name": "simple.rb",
+                                  "value": [
+                                    "mit"
+                                  ],
+                                  "has_conflict": false,
+                                  "is_guide": false,
+                                  "collapsed": false,
+                                  "children": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "activesupport",
+                  "value": [],
+                  "has_conflict": false,
+                  "is_guide": true,
+                  "collapsed": false,
+                  "children": [
+                    {
+                      "name": "lib",
+                      "value": [],
+                      "has_conflict": false,
+                      "is_guide": true,
+                      "collapsed": false,
+                      "children": [
+                        {
+                          "name": "active_support.rb",
+                          "value": [
+                            "mit"
+                          ],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": []
+                        },
+                        {
+                          "name": "active_support",
+                          "value": [],
+                          "has_conflict": false,
+                          "is_guide": true,
+                          "collapsed": false,
+                          "children": [
+                            {
+                              "name": "breakpoint.rb",
+                              "value": [
+                                "gpl-3.0-plus"
+                              ],
+                              "has_conflict": true,
+                              "is_guide": true,
+                              "collapsed": false,
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "name": "railties",
+                  "value": [],
+                  "has_conflict": false,
+                  "is_guide": true,
+                  "collapsed": false,
+                  "children": [
+                    {
+                      "name": "CHANGELOG",
+                      "value": [
+                        "mit"
+                      ],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": []
+                    },
+                    {
+                      "name": "html",
+                      "value": [],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": [
+                        {
+                          "name": "javascripts",
+                          "value": [],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": [
+                            {
+                              "name": "controls.js",
+                              "value": [
+                                "mit"
+                              ],
+                              "has_conflict": false,
+                              "is_guide": false,
+                              "collapsed": false,
+                              "children": []
+                            },
+                            {
+                              "name": "dragdrop.js",
+                              "value": [
+                                "mit"
+                              ],
+                              "has_conflict": false,
+                              "is_guide": false,
+                              "collapsed": false,
+                              "children": []
+                            },
+                            {
+                              "name": "effects.js",
+                              "value": [
+                                "mit"
+                              ],
+                              "has_conflict": false,
+                              "is_guide": false,
+                              "collapsed": false,
+                              "children": []
+                            },
+                            {
+                              "name": "prototype.js",
+                              "value": [
+                                "mit"
+                              ],
+                              "has_conflict": false,
+                              "is_guide": false,
+                              "collapsed": false,
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "name": "lib",
+                      "value": [],
+                      "has_conflict": false,
+                      "is_guide": true,
+                      "collapsed": false,
+                      "children": [
+                        {
+                          "name": "breakpoint.rb",
+                          "value": [
+                            "gpl-3.0-plus"
+                          ],
+                          "has_conflict": true,
+                          "is_guide": true,
+                          "collapsed": false,
+                          "children": []
+                        },
+                        {
+                          "name": "dispatcher.rb",
+                          "value": [
+                            "mit"
+                          ],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": []
+                        },
+                        {
+                          "name": "rails_generator.rb",
+                          "value": [
+                            "mit"
+                          ],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": []
+                        },
+                        {
+                          "name": "tasks",
+                          "value": [],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": [
+                            {
+                              "name": "documentation.rake",
+                              "value": [
+                                "mit"
+                              ],
+                              "has_conflict": false,
+                              "is_guide": false,
+                              "collapsed": false,
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
