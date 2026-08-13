@@ -3,14 +3,16 @@ import os
 import re
 import shutil
 import subprocess
+import tarfile
 import traceback
+import zipfile
 from ctypes import CDLL
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from fastapi import BackgroundTasks, FastAPI, HTTPException, Query
+from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
 from pymongo import ASCENDING, DESCENDING, MongoClient
 
@@ -20,6 +22,9 @@ from localconfig import local_mongodb_db, local_mongodb_host, local_mongodb_port
 DEFAULT_HOST = os.getenv("LICENSE_API_HOST", "0.0.0.0")
 DEFAULT_PORT = int(os.getenv("LICENSE_API_PORT", "8002"))
 WORK_DIR = Path(os.getenv("LICENSE_API_WORK_DIR", "/tmp/license-api-work"))
+UPLOAD_MAX_BYTES = int(os.getenv("LICENSE_API_UPLOAD_MAX_BYTES", str(500 * 1024 * 1024)))
+EXTRACT_MAX_BYTES = int(os.getenv("LICENSE_API_EXTRACT_MAX_BYTES", str(2 * 1024 * 1024 * 1024)))
+EXTRACT_MAX_FILES = int(os.getenv("LICENSE_API_EXTRACT_MAX_FILES", "20000"))
 MAX_SEARCH_RESULTS = 200
 DEFAULT_PAGE_SIZE = 20
 MAX_PAGE_SIZE = 200
@@ -33,7 +38,8 @@ _COLL_LATEST = None
 _MONGO_URL_IN_USE: str | None = None
 
 _GITHUB_PATH_RE = re.compile(r"^/([^/]+)/([^/]+?)(?:\.git)?/?$")
-_LOOKUP_ALLOWED_HOSTS = {"github.com", "gitee.com"}
+_LOOKUP_ALLOWED_HOSTS = {"github.com", "gitee.com", "gitcode.com", "gitlink.org.cn"}
+_PACKAGE_SUFFIXES = (".tar.gz", ".tar.bz2", ".tar.xz", ".tgz", ".tar", ".zip", ".whl")
 
 
 def _ensure_icu_runtime_path() -> None:
@@ -70,8 +76,11 @@ def _ensure_icu_runtime_path() -> None:
 def prepare_env() -> None:
     os.environ.setdefault("LANG", "C.UTF-8")
     os.environ.setdefault("LC_ALL", "C.UTF-8")
-    os.environ.setdefault("SCANCODE_CACHE", "/tmp/scancode-cache")
-    os.environ.setdefault("SCANCODE_TEMP", "/tmp/scancode-tmp")
+    os.environ.setdefault("SCANCODE_CACHE", "/mnt/huayuan/scancode-cache")
+    os.environ.setdefault("SCANCODE_TEMP", "/mnt/huayuan/scancode-tmp")
+    os.environ.setdefault("TMPDIR", "/mnt/huayuan/scancode-tmp")
+    os.environ.setdefault("TEMP", "/mnt/huayuan/scancode-tmp")
+    os.environ.setdefault("TMP", "/mnt/huayuan/scancode-tmp")
     _ensure_icu_runtime_path()
 
 
@@ -109,7 +118,7 @@ def _lookup_repo_meta(repo_url: str) -> tuple[str, str]:
     if host.startswith("www."):
         host = host[4:]
     if host not in _LOOKUP_ALLOWED_HOSTS:
-        raise ValueError("repo_url must be a GitHub or Gitee repository URL")
+        raise ValueError("repo_url must be a GitHub, Gitee, GitCode or GitLink repository URL")
 
     path = parsed.path.strip("/")
     if path.endswith(".git"):
@@ -255,6 +264,98 @@ def _clone_repo(repo_url: str, target_dir: Path, branch: str | None = None) -> N
         stdout = (proc.stdout or "").strip()
         detail = stderr or stdout or f"git clone failed with code {proc.returncode}"
         raise RuntimeError(detail)
+
+
+def _is_safe_archive_path(name: str) -> bool:
+    path = Path(name)
+    return bool(name) and not path.is_absolute() and ".." not in path.parts
+
+
+def _validate_archive_size(file_count: int, total_size: int, item_size: int) -> tuple[int, int]:
+    if item_size < 0 or item_size > EXTRACT_MAX_BYTES:
+        raise ValueError("archive contains an invalid or oversized member")
+    file_count += 1
+    total_size += item_size
+    if file_count > EXTRACT_MAX_FILES:
+        raise ValueError(f"archive contains more than {EXTRACT_MAX_FILES} files")
+    if total_size > EXTRACT_MAX_BYTES:
+        raise ValueError(f"archive expands beyond {EXTRACT_MAX_BYTES} bytes")
+    return file_count, total_size
+
+
+def _extract_package(archive_path: Path, target_dir: Path) -> None:
+    """Safely extract supported source package archives into target_dir."""
+    target_dir.mkdir(parents=True, exist_ok=True)
+    file_count = 0
+    total_size = 0
+    suffix = archive_path.name.lower()
+
+    if suffix.endswith((".zip", ".whl")):
+        with zipfile.ZipFile(archive_path) as archive:
+            members = archive.infolist()
+            for item in members:
+                if not _is_safe_archive_path(item.filename):
+                    raise ValueError("archive contains an unsafe path")
+                # Unix symlink file type in external attributes.
+                if (item.external_attr >> 16) & 0o170000 == 0o120000:
+                    raise ValueError("archive contains a symbolic link")
+                if not item.is_dir():
+                    file_count, total_size = _validate_archive_size(file_count, total_size, item.file_size)
+            archive.extractall(target_dir)
+        return
+
+    if suffix.endswith((".tar", ".tar.gz", ".tar.bz2", ".tar.xz", ".tgz")):
+        with tarfile.open(archive_path, "r:*") as archive:
+            members = archive.getmembers()
+            for item in members:
+                if not _is_safe_archive_path(item.name):
+                    raise ValueError("archive contains an unsafe path")
+                if item.issym() or item.islnk() or item.isdev() or item.isfifo():
+                    raise ValueError("archive contains an unsupported link or special file")
+                if item.isfile():
+                    file_count, total_size = _validate_archive_size(file_count, total_size, item.size)
+            archive.extractall(target_dir, filter="data")
+        return
+
+    raise ValueError("unsupported package format")
+
+
+def _run_package_task(task_id: str) -> None:
+    prepare_env()
+    try:
+        coll_tasks, _ = _mongo_collections()
+    except Exception:
+        return
+
+    task = coll_tasks.find_one({"task_id": task_id}, {"_id": 0})
+    if not task:
+        return
+
+    coll_tasks.update_one(
+        {"task_id": task_id},
+        {"$set": {"task_status": "running", "updated_at": _ts(), "error": None}},
+    )
+    task_dir = WORK_DIR / task_id
+    archive_path = task_dir / "upload" / str(task["filename"])
+    source_dir = task_dir / "source"
+    try:
+        _extract_package(archive_path, source_dir)
+        from http_license_api import license_check
+
+        success, results, message = license_check(str(source_dir))
+        if not success:
+            raise RuntimeError(message)
+        coll_tasks.update_one(
+            {"task_id": task_id},
+            {"$set": {"task_status": "success", "result": results or {}, "updated_at": _ts(), "error": None}},
+        )
+    except Exception as exc:
+        coll_tasks.update_one(
+            {"task_id": task_id},
+            {"$set": {"task_status": "failed", "updated_at": _ts(), "error": str(exc).strip() or traceback.format_exc()}},
+        )
+    finally:
+        shutil.rmtree(task_dir, ignore_errors=True)
 
 
 def _mongo_collections():
@@ -480,6 +581,73 @@ def create_generate_task(
     }
 
 
+@app.post("/api/license/v1/packages/upload", status_code=202)
+async def create_package_upload_task(
+    background_tasks: BackgroundTasks,
+    package: UploadFile = File(..., description="待检测的软件包：zip、whl、tar、tar.gz、tar.bz2、tar.xz 或 tgz"),
+) -> dict[str, Any]:
+    """Upload a source package and scan it asynchronously.
+
+    Archives are validated before extraction to prevent path traversal, links and
+    decompression bombs. The original upload and extracted sources are removed
+    after task completion; the result remains in MongoDB.
+    """
+    raw_name = package.filename or ""
+    filename = Path(raw_name).name
+    if not filename or filename != raw_name or not filename.lower().endswith(_PACKAGE_SUFFIXES):
+        raise HTTPException(status_code=400, detail="unsupported package filename or format")
+
+    coll_tasks, _ = _collections_or_503()
+    task_id = f"pkg_{hashlib.sha1((filename + _ts()).encode('utf-8')).hexdigest()[:12]}"
+    upload_dir = WORK_DIR / task_id / "upload"
+    upload_path = upload_dir / filename
+    upload_dir.mkdir(parents=True, exist_ok=False)
+    size = 0
+    try:
+        with upload_path.open("wb") as output:
+            while chunk := await package.read(1024 * 1024):
+                size += len(chunk)
+                if size > UPLOAD_MAX_BYTES:
+                    raise HTTPException(status_code=413, detail=f"package exceeds {UPLOAD_MAX_BYTES} byte upload limit")
+                output.write(chunk)
+    except HTTPException:
+        shutil.rmtree(upload_dir.parent, ignore_errors=True)
+        raise
+    except Exception as exc:
+        shutil.rmtree(upload_dir.parent, ignore_errors=True)
+        raise HTTPException(status_code=500, detail=f"failed to store package: {exc}") from exc
+    finally:
+        await package.close()
+
+    now = _ts()
+    task = {
+        "task_id": task_id,
+        "task_type": "package_upload",
+        "filename": filename,
+        "package_size": size,
+        "task_status": "submit",
+        "created_at": now,
+        "updated_at": now,
+        "result": None,
+        "error": None,
+    }
+    try:
+        coll_tasks.insert_one(task)
+    except Exception as exc:
+        shutil.rmtree(upload_dir.parent, ignore_errors=True)
+        raise HTTPException(status_code=503, detail=f"failed to create task: {exc}") from exc
+    background_tasks.add_task(_run_package_task, task_id)
+    return {
+        "status": "submitted",
+        "message": "Package license analysis task submitted successfully",
+        "task_id": task_id,
+        "task_type": "package_upload",
+        "filename": filename,
+        "package_size": size,
+        "timestamp": now,
+    }
+
+
 @app.get("/api/license/v1/task/{task_id}")
 def query_task_status(task_id: str) -> dict[str, Any]:
     coll_tasks, coll_latest = _collections_or_503()
@@ -504,6 +672,7 @@ def query_task_status(task_id: str) -> dict[str, Any]:
     resp = {
         "status": "success",
         "task_id": task_id,
+        "task_type": task.get("task_type", "repo_url"),
         "task_status": _task_public_status(task),
         "branch": task.get("branch"),
         "timestamp": task.get("updated_at", _ts()),
@@ -558,7 +727,9 @@ def get_task_result(task_id: str) -> dict[str, Any]:
     return {
         "status": "success",
         "task_id": task_id,
+        "task_type": task.get("task_type", "repo_url"),
         "task_status": "success",
+        "filename": task.get("filename"),
         "repo_name": task.get("repo_name"),
         "repo_id": task.get("repo_id"),
         "repo_url": _public_repo_url(task.get("repo_name"), task.get("repo_url")),
@@ -605,7 +776,7 @@ def query_metrics(payload: RepoUrlRequest) -> dict[str, Any]:
 @app.get("/api/license/v1/metrics/repos/count")
 def query_repo_count() -> dict[str, Any]:
     _, coll_latest = _collections_or_503()
-    repo_count = min(coll_latest.count_documents({}) * 10, 813014)
+    repo_count = coll_latest.count_documents({})
     return {
         "status": "success",
         "repo_count": repo_count,

@@ -4,3 +4,4 @@ treelib
 fastapi
 uvicorn
 setuptools<81
+python-multipart

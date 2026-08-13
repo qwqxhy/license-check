@@ -1,0 +1,48 @@
+services:
+  mongo:
+    image: mongo:7.0
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-sca}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}
+      MONGO_INITDB_DATABASE: ${MONGODB_DB:-sca}
+    volumes:
+      - ./runtime/mongo:/data/db
+      - ./database/data:/seed:ro
+      - ./docker/mongo-init.sh:/docker-entrypoint-initdb.d/10-import-license-rules.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --username $$MONGO_INITDB_ROOT_USERNAME --password $$MONGO_INITDB_ROOT_PASSWORD --authenticationDatabase admin --eval 'db.runCommand({ ping: 1 }).ok' | grep 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
+
+  license-api:
+    build:
+      context: .
+    image: license-analysis-api:${LICENSE_API_IMAGE_TAG:-1.0.0}
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    ports:
+      - "${LICENSE_API_PORT:-8002}:8002"
+    environment:
+      LICENSE_API_HOST: 0.0.0.0
+      LICENSE_API_PORT: 8002
+      LICENSE_API_WORK_DIR: /runtime/work
+      LICENSE_API_UPLOAD_MAX_BYTES: ${LICENSE_API_UPLOAD_MAX_BYTES:-524288000}
+      LICENSE_API_EXTRACT_MAX_BYTES: ${LICENSE_API_EXTRACT_MAX_BYTES:-2147483648}
+      LICENSE_API_EXTRACT_MAX_FILES: ${LICENSE_API_EXTRACT_MAX_FILES:-20000}
+      SCANCODE_CACHE: /runtime/scancode-cache
+      SCANCODE_TEMP: /runtime/scancode-tmp
+      TMPDIR: /runtime/scancode-tmp
+      MONGODB_URL: mongodb://${MONGO_ROOT_USERNAME:-sca}:${MONGO_ROOT_PASSWORD}@mongo:27017/${MONGODB_DB:-sca}?authSource=admin
+    volumes:
+      - ./runtime/api:/runtime
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
