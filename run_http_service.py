@@ -57,8 +57,8 @@ def bootstrap_icu_runtime() -> None:
 def prepare_env() -> None:
     os.environ.setdefault("LANG", "C.UTF-8")
     os.environ.setdefault("LC_ALL", "C.UTF-8")
-    os.environ.setdefault("SCANCODE_CACHE", "/tmp/scancode-cache")
-    os.environ.setdefault("SCANCODE_TEMP", "/tmp/scancode-tmp")
+    os.environ.setdefault("SCANCODE_CACHE", "/mnt/huayuan/scancode-cache")
+    os.environ.setdefault("SCANCODE_TEMP", "/mnt/huayuan/scancode-tmp")
 
 
 def main() -> int:

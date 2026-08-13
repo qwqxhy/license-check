@@ -2,7 +2,6 @@
 import os
 import traceback
 
-from light_scan import append_scan_error, run_fast_scan
 from ltree import LTree
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -50,35 +49,10 @@ def _run_scancode(path):
     )
 
 
-def _scan_backend() -> str:
-    backend = os.getenv("LICENSE_SCAN_BACKEND", "auto").strip().lower()
-    if backend in {"fast", "scancode", "auto"}:
-        return backend
-    return "auto"
-
-
 def _run_scan(path):
-    backend = _scan_backend()
-    if backend == "scancode":
-        rc, results = _run_scancode(path)
-        results["scan_backend"] = "scancode"
-        return rc, results
-
-    _rc, fast_results, fast_meta = run_fast_scan(path, ignores_pattern)
-    if backend == "fast" or not fast_meta["needs_fallback"]:
-        return 0, fast_results
-
-    try:
-        rc, results = _run_scancode(path)
-        results["scan_backend"] = "scancode"
-        results["scan_meta"] = {"fallback_from": "fast", "fallback_reasons": fast_meta["fallback_reasons"]}
-        return rc, results
-    except Exception:
-        append_scan_error(
-            fast_results,
-            "fast scan requested scancode fallback but scancode is unavailable; using fast result only",
-        )
-        return 0, fast_results
+    rc, results = _run_scancode(path)
+    results["scan_backend"] = "scancode"
+    return rc, results
 
 
 def _collect_scan_errors(results):
@@ -143,7 +117,7 @@ def license_check(codebase):
     success = success and detect_success
     if detect_success:
         result = ltree.get_result()
-        result["scan_backend"] = results.get("scan_backend", _scan_backend())
+        result["scan_backend"] = "scancode"
         if scan_errors:
             result["scan_errors"] = scan_errors
             result["scan_error_count"] = len(scan_errors)

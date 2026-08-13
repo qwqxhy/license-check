@@ -1,0 +1,269 @@
+{
+  "repo_url": "https://github.com/domix/avatarplugin.git",
+  "repo_ref": null,
+  "repo_path": "/tmp/license-batch-run/run_20260302_192234/clones/batch_000016/avatarplugin-67c4dfc506",
+  "success": true,
+  "message": "0",
+  "duration_sec": 9.114,
+  "finished_at": "2026-03-03T02:10:16+00:00",
+  "results": {
+    "license:": [
+      "apache-2.0"
+    ],
+    "file_number": 13,
+    "license_file:": "LICENSE.txt",
+    "dual_license:": false,
+    "has_license:": 5,
+    "no_license:": 8,
+    "license_kind:": 1,
+    "license_total:": 5,
+    "license_count:": [
+      {
+        "name": "apache-2.0",
+        "category": "Permissive",
+        "count": 5
+      }
+    ],
+    "license_conflict:": [],
+    "license_tree:": {
+      "name": "project",
+      "value": [
+        "apache-2.0"
+      ],
+      "has_conflict": false,
+      "is_guide": false,
+      "collapsed": true,
+      "children": [
+        {
+          "name": "AvatarGrailsPlugin.groovy",
+          "value": [
+            "apache-2.0"
+          ],
+          "has_conflict": false,
+          "is_guide": false,
+          "collapsed": false,
+          "children": []
+        },
+        {
+          "name": "grails-app",
+          "value": [],
+          "has_conflict": false,
+          "is_guide": false,
+          "collapsed": false,
+          "children": [
+            {
+              "name": "controllers",
+              "value": [],
+              "has_conflict": false,
+              "is_guide": false,
+              "collapsed": false,
+              "children": [
+                {
+                  "name": "com",
+                  "value": [],
+                  "has_conflict": false,
+                  "is_guide": false,
+                  "collapsed": false,
+                  "children": [
+                    {
+                      "name": "synergyj",
+                      "value": [],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": [
+                        {
+                          "name": "grails",
+                          "value": [],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": [
+                            {
+                              "name": "plugins",
+                              "value": [],
+                              "has_conflict": false,
+                              "is_guide": false,
+                              "collapsed": false,
+                              "children": [
+                                {
+                                  "name": "avatar",
+                                  "value": [],
+                                  "has_conflict": false,
+                                  "is_guide": false,
+                                  "collapsed": false,
+                                  "children": [
+                                    {
+                                      "name": "AvatarController.groovy",
+                                      "value": [
+                                        "apache-2.0"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "name": "taglib",
+              "value": [],
+              "has_conflict": false,
+              "is_guide": false,
+              "collapsed": false,
+              "children": [
+                {
+                  "name": "com",
+                  "value": [],
+                  "has_conflict": false,
+                  "is_guide": false,
+                  "collapsed": false,
+                  "children": [
+                    {
+                      "name": "synergyj",
+                      "value": [],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": [
+                        {
+                          "name": "grails",
+                          "value": [],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": [
+                            {
+                              "name": "plugins",
+                              "value": [],
+                              "has_conflict": false,
+                              "is_guide": false,
+                              "collapsed": false,
+                              "children": [
+                                {
+                                  "name": "avatar",
+                                  "value": [],
+                                  "has_conflict": false,
+                                  "is_guide": false,
+                                  "collapsed": false,
+                                  "children": [
+                                    {
+                                      "name": "AvatarTagLib.groovy",
+                                      "value": [
+                                        "apache-2.0"
+                                      ],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "src",
+          "value": [],
+          "has_conflict": false,
+          "is_guide": false,
+          "collapsed": false,
+          "children": [
+            {
+              "name": "java",
+              "value": [],
+              "has_conflict": false,
+              "is_guide": false,
+              "collapsed": false,
+              "children": [
+                {
+                  "name": "com",
+                  "value": [],
+                  "has_conflict": false,
+                  "is_guide": false,
+                  "collapsed": false,
+                  "children": [
+                    {
+                      "name": "synergyj",
+                      "value": [],
+                      "has_conflict": false,
+                      "is_guide": false,
+                      "collapsed": false,
+                      "children": [
+                        {
+                          "name": "grails",
+                          "value": [],
+                          "has_conflict": false,
+                          "is_guide": false,
+                          "collapsed": false,
+                          "children": [
+                            {
+                              "name": "plugins",
+                              "value": [],
+                              "has_conflict": false,
+                              "is_guide": false,
+                              "collapsed": false,
+                              "children": [
+                                {
+                                  "name": "avatar",
+                                  "value": [],
+                                  "has_conflict": false,
+                                  "is_guide": false,
+                                  "collapsed": false,
+                                  "children": [
+                                    {
+                                      "name": "util",
+                                      "value": [],
+                                      "has_conflict": false,
+                                      "is_guide": false,
+                                      "collapsed": false,
+                                      "children": [
+                                        {
+                                          "name": "MD5Util.java",
+                                          "value": [
+                                            "apache-2.0"
+                                          ],
+                                          "has_conflict": false,
+                                          "is_guide": false,
+                                          "collapsed": false,
+                                          "children": []
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

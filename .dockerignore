@@ -1,0 +1,7 @@
+*
+!Dockerfile
+!requirements.txt
+!scancode_toolkit-31.1.1rc0-py3-none-any.whl
+!run_http_service.py
+!src/
+!src/**

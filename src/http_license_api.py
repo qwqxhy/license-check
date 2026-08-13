@@ -10,7 +10,6 @@ import traceback
 from pymongo import MongoClient
 
 import licensedb
-from light_scan import append_scan_error, run_fast_scan
 from localconfig import local_mongodb_db, local_mongodb_host, local_mongodb_port, local_mongodb_url
 from ltree import LTree
 
@@ -25,8 +24,10 @@ ignores_pattern = (
 def _run_scancode(path: str):
     local_scancode = os.path.join(os.path.dirname(sys.executable), "scancode")
     scancode_cmd = local_scancode if os.path.isfile(local_scancode) else (shutil.which("scancode") or "scancode")
+    scancode_temp = os.getenv("SCANCODE_TEMP") or os.getenv("TMPDIR") or "/mnt/huayuan/scancode-tmp"
+    os.makedirs(scancode_temp, exist_ok=True)
 
-    with tempfile.TemporaryDirectory(prefix="scancode-out-") as tmp_dir:
+    with tempfile.TemporaryDirectory(prefix="scancode-out-", dir=scancode_temp) as tmp_dir:
         out_json = os.path.join(tmp_dir, "scan-result.json")
         cmd = [
             scancode_cmd,
@@ -60,35 +61,10 @@ def _run_scancode(path: str):
         return proc.returncode, results
 
 
-def _scan_backend() -> str:
-    backend = os.getenv("LICENSE_SCAN_BACKEND", "auto").strip().lower()
-    if backend in {"fast", "scancode", "auto"}:
-        return backend
-    return "auto"
-
-
 def _run_scan(path: str):
-    backend = _scan_backend()
-    if backend == "scancode":
-        rc, results = _run_scancode(path)
-        results["scan_backend"] = "scancode"
-        return rc, results
-
-    _rc, fast_results, fast_meta = run_fast_scan(path, ignores_pattern)
-    if backend == "fast" or not fast_meta["needs_fallback"]:
-        return 0, fast_results
-
-    try:
-        rc, results = _run_scancode(path)
-        results["scan_backend"] = "scancode"
-        results["scan_meta"] = {"fallback_from": "fast", "fallback_reasons": fast_meta["fallback_reasons"]}
-        return rc, results
-    except Exception:
-        append_scan_error(
-            fast_results,
-            "fast scan requested scancode fallback but scancode command is unavailable; using fast result only",
-        )
-        return 0, fast_results
+    rc, results = _run_scancode(path)
+    results["scan_backend"] = "scancode"
+    return rc, results
 
 
 def _collect_scan_errors(results):
@@ -177,7 +153,7 @@ def license_check(codebase):
     success = success and detect_success
     if detect_success:
         result = ltree.get_result()
-        result["scan_backend"] = results.get("scan_backend", _scan_backend())
+        result["scan_backend"] = "scancode"
         if scan_errors:
             result["scan_errors"] = scan_errors
             result["scan_error_count"] = len(scan_errors)
