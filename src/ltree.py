@@ -167,7 +167,6 @@ class LTree():
         for i in unique_license:
             self.__count[i] = self.__license_list.count(i)
         self.__count = dict(sorted(self.__count.items(), key=lambda x: x[1], reverse=True))
-        # mongodb存储key包含(.)报错(可以 check_keys=False 强制存储，不建议)
         ldb = LicenseDB()
         self.license_count = [{'name': key, 'category':ldb.get_license_category_by_key(key), 'count': value} for key, value in self.__count.items()]
     

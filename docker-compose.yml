@@ -1,29 +1,29 @@
 services:
-  mongo:
-    image: mongo:7.0
+  mysql:
+    image: mysql:8.4
     restart: unless-stopped
     environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USERNAME:-sca}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?set MONGO_ROOT_PASSWORD in .env}
-      MONGO_INITDB_DATABASE: ${MONGODB_DB:-sca}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-sca}
+      MYSQL_USER: ${MYSQL_USER:-sca}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD in .env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD in .env}
+    command: ["mysqld", "--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
     volumes:
-      - ./runtime/mongo:/data/db
-      - ./database/data:/seed:ro
-      - ./docker/mongo-init.sh:/docker-entrypoint-initdb.d/10-import-license-rules.sh:ro
+      - ./runtime/mysql:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mongosh --quiet --username $$MONGO_INITDB_ROOT_USERNAME --password $$MONGO_INITDB_ROOT_PASSWORD --authenticationDatabase admin --eval 'db.runCommand({ ping: 1 }).ok' | grep 1"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
       interval: 10s
       timeout: 5s
-      retries: 12
-      start_period: 15s
+      retries: 18
+      start_period: 25s
 
   license-api:
     build:
       context: .
-    image: license-analysis-api:${LICENSE_API_IMAGE_TAG:-1.0.0}
+    image: license-analysis-api-mysql:${LICENSE_API_IMAGE_TAG:-1.0.0}
     restart: unless-stopped
     depends_on:
-      mongo:
+      mysql:
         condition: service_healthy
     ports:
       - "${LICENSE_API_PORT:-8002}:8002"
@@ -37,7 +37,11 @@ services:
       SCANCODE_CACHE: /runtime/scancode-cache
       SCANCODE_TEMP: /runtime/scancode-tmp
       TMPDIR: /runtime/scancode-tmp
-      MONGODB_URL: mongodb://${MONGO_ROOT_USERNAME:-sca}:${MONGO_ROOT_PASSWORD}@mongo:27017/${MONGODB_DB:-sca}?authSource=admin
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-sca}
+      MYSQL_USER: ${MYSQL_USER:-sca}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
     volumes:
       - ./runtime/api:/runtime
     healthcheck:

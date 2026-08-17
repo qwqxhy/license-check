@@ -7,10 +7,6 @@ import sys
 import tempfile
 import traceback
 
-from pymongo import MongoClient
-
-import licensedb
-from localconfig import local_mongodb_db, local_mongodb_host, local_mongodb_port, local_mongodb_url
 from ltree import LTree
 
 
@@ -75,36 +71,6 @@ def _collect_scan_errors(results):
     return scan_errors
 
 
-def _mongo_url_for_http() -> str:
-    url_candidates = []
-    custom_url = os.getenv("LICENSE_API_MONGODB_URL", "").strip()
-    if custom_url:
-        url_candidates.append(custom_url)
-    url_candidates.extend(
-        [
-            local_mongodb_url,
-            f"mongodb://{local_mongodb_host}:{local_mongodb_port}/{local_mongodb_db}",
-            f"mongodb://{local_mongodb_host}:{local_mongodb_port}",
-        ]
-    )
-
-    for url in dict.fromkeys(url_candidates):
-        try:
-            client = MongoClient(url, serverSelectionTimeoutMS=3000)
-            client.admin.command("ping")
-            return url
-        except Exception:
-            continue
-    return local_mongodb_url
-
-
-def _prepare_licensedb_for_http() -> None:
-    # Keep original source code unchanged, override runtime connection
-    # only inside HTTP service process.
-    licensedb.local_mongodb_url = _mongo_url_for_http()
-    licensedb.MongoClintSingleton._instance = None
-
-
 def license_check(codebase):
     success = True
     result = {}
@@ -142,7 +108,6 @@ def license_check(codebase):
 
     scan_errors = _collect_scan_errors(results)
 
-    _prepare_licensedb_for_http()
     ltree = LTree()
     build_success, message = ltree.build(files)
     success = success and build_success

@@ -14,9 +14,8 @@ from urllib.parse import urlparse
 
 from fastapi import BackgroundTasks, FastAPI, File, HTTPException, Query, UploadFile
 from pydantic import BaseModel, Field
-from pymongo import ASCENDING, DESCENDING, MongoClient
-
-from localconfig import local_mongodb_db, local_mongodb_host, local_mongodb_port, local_mongodb_url
+from localconfig import local_mysql_db, local_mysql_host, local_mysql_password, local_mysql_port, local_mysql_user
+from mysql_store import ASCENDING, DESCENDING, Collection, MySQLStore
 
 
 DEFAULT_HOST = os.getenv("LICENSE_API_HOST", "0.0.0.0")
@@ -32,10 +31,9 @@ MAX_PAGE_SIZE = 200
 TASK_COLL_NAME = os.getenv("LICENSE_TASK_COLLECTION", "license_api_tasks")
 LATEST_COLL_NAME = os.getenv("LICENSE_LATEST_COLLECTION", "license_api_repo_latest")
 
-_MONGO_CLIENT: MongoClient | None = None
 _COLL_TASKS = None
 _COLL_LATEST = None
-_MONGO_URL_IN_USE: str | None = None
+_MYSQL_STORE: MySQLStore | None = None
 
 _GITHUB_PATH_RE = re.compile(r"^/([^/]+)/([^/]+?)(?:\.git)?/?$")
 _LOOKUP_ALLOWED_HOSTS = {"github.com", "gitee.com", "gitcode.com", "gitlink.org.cn"}
@@ -323,7 +321,7 @@ def _extract_package(archive_path: Path, target_dir: Path) -> None:
 def _run_package_task(task_id: str) -> None:
     prepare_env()
     try:
-        coll_tasks, _ = _mongo_collections()
+        coll_tasks, _ = _mysql_collections()
     except Exception:
         return
 
@@ -358,67 +356,29 @@ def _run_package_task(task_id: str) -> None:
         shutil.rmtree(task_dir, ignore_errors=True)
 
 
-def _mongo_collections():
-    global _MONGO_CLIENT, _COLL_TASKS, _COLL_LATEST, _MONGO_URL_IN_USE
+def _mysql_collections():
+    global _MYSQL_STORE, _COLL_TASKS, _COLL_LATEST
     if _COLL_TASKS is not None and _COLL_LATEST is not None:
         return _COLL_TASKS, _COLL_LATEST
-
-    url_candidates: list[str] = []
-    custom_url = os.getenv("LICENSE_API_MONGODB_URL", "").strip()
-    if custom_url:
-        url_candidates.append(custom_url)
-    url_candidates.extend(
-        [
-            local_mongodb_url,
-            f"mongodb://{local_mongodb_host}:{local_mongodb_port}/{local_mongodb_db}",
-            f"mongodb://{local_mongodb_host}:{local_mongodb_port}",
-        ]
-    )
-
-    last_exc: Exception | None = None
-    selected_client: MongoClient | None = None
-    for url in dict.fromkeys(url_candidates):
-        try:
-            client = MongoClient(url, serverSelectionTimeoutMS=5000)
-            client.admin.command("ping")
-            selected_client = client
-            _MONGO_URL_IN_USE = url
-            break
-        except Exception as exc:
-            last_exc = exc
-            continue
-
-    if selected_client is None:
-        if last_exc is not None:
-            raise last_exc
-        raise RuntimeError("no mongodb url candidates available")
-
-    _MONGO_CLIENT = selected_client
-    db = _MONGO_CLIENT[local_mongodb_db]
-    _COLL_TASKS = db[TASK_COLL_NAME]
-    _COLL_LATEST = db[LATEST_COLL_NAME]
-
-    _COLL_TASKS.create_index([("task_id", ASCENDING)], unique=True)
-    _COLL_TASKS.create_index([("repo_url", ASCENDING)])
-    _COLL_TASKS.create_index([("updated_at", ASCENDING)])
-
-    _COLL_LATEST.create_index([("repo_url", ASCENDING)], unique=True)
-    _COLL_LATEST.create_index([("repo_name", ASCENDING)])
-    _COLL_LATEST.create_index([("timestamp", ASCENDING)])
+    _MYSQL_STORE = MySQLStore(local_mysql_host, local_mysql_port, local_mysql_user, local_mysql_password, local_mysql_db)
+    _MYSQL_STORE.ping()
+    _MYSQL_STORE.initialize(Path(__file__).resolve().parent.parent / "database" / "data")
+    _COLL_TASKS = Collection(_MYSQL_STORE, "license_api_tasks")
+    _COLL_LATEST = Collection(_MYSQL_STORE, "license_api_repo_latest")
     return _COLL_TASKS, _COLL_LATEST
 
 
 def _collections_or_503():
     try:
-        return _mongo_collections()
+        return _mysql_collections()
     except Exception as exc:
-        raise HTTPException(status_code=503, detail=f"mongodb unavailable: {exc}") from exc
+        raise HTTPException(status_code=503, detail=f"mysql unavailable: {exc}") from exc
 
 
 def _run_license_task(task_id: str) -> None:
     prepare_env()
     try:
-        coll_tasks, coll_latest = _mongo_collections()
+        coll_tasks, coll_latest = _mysql_collections()
     except Exception:
         return
 
@@ -514,7 +474,7 @@ def on_startup() -> None:
     prepare_env()
     WORK_DIR.mkdir(parents=True, exist_ok=True)
     try:
-        coll_tasks, _ = _mongo_collections()
+        coll_tasks, _ = _mysql_collections()
         coll_tasks.update_many(
             {"task_status": {"$in": ["submit", "running"]}},
             {
@@ -526,7 +486,7 @@ def on_startup() -> None:
             },
         )
     except Exception:
-        # Mongo connectivity is checked per request to avoid blocking service startup.
+        # MySQL connectivity is checked per request to avoid blocking service startup.
         pass
 
 
@@ -556,6 +516,7 @@ def create_generate_task(
     now = _ts()
     task = {
         "task_id": task_id,
+        "task_type": "repo_url",
         "repo_url": repo_url,
         "repo_name": repo_name,
         "repo_id": repo_id,
@@ -590,7 +551,7 @@ async def create_package_upload_task(
 
     Archives are validated before extraction to prevent path traversal, links and
     decompression bombs. The original upload and extracted sources are removed
-    after task completion; the result remains in MongoDB.
+    after task completion; the result remains in MySQL.
     """
     raw_name = package.filename or ""
     filename = Path(raw_name).name

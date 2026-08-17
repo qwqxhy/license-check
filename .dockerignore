@@ -5,3 +5,7 @@
 !run_http_service.py
 !src/
 !src/**
+!database/
+!database/data/
+!database/data/license_info.json
+!database/data/license_term.json
