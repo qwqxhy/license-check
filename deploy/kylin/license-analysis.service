@@ -1,0 +1,28 @@
+[Unit]
+Description=License Analysis API
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=@SERVICE_USER@
+Group=@SERVICE_USER@
+WorkingDirectory=@PREFIX@/current
+EnvironmentFile=@CONFIG_FILE@
+Environment=PYTHONUNBUFFERED=1
+Environment=PATH=@PREFIX@/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin
+ExecStart=@PREFIX@/venv/bin/python @PREFIX@/current/run_http_service.py
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=60
+KillSignal=SIGTERM
+UMask=0027
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=@DATA_DIR@
+
+[Install]
+WantedBy=multi-user.target

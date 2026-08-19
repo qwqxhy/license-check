@@ -1,0 +1,9 @@
+# Pinned application dependencies for the Kylin offline bundle.
+# Build the wheelhouse on the same Kylin release and CPU architecture as target.
+pymongo==4.10.1
+# spdx-tools 0.6.1 is installed as a post-step because ScanCode declares >=0.7.0a3.
+treelib==1.8.0
+fastapi==0.115.6
+uvicorn==0.30.6
+setuptools==80.10.2
+python-multipart==0.0.20
