@@ -1,5 +1,5 @@
 # Pinned application dependencies for the Kylin offline bundle.
-# Build the wheelhouse on the same Kylin release and CPU architecture as target.
+# Build the wheelhouse on Kylin V10 SP3 with the target CPU/Python versions.
 pymongo==4.10.1
 # spdx-tools 0.6.1 is installed as a post-step because ScanCode declares >=0.7.0a3.
 treelib==1.8.0

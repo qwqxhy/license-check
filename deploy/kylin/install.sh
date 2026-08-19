@@ -13,10 +13,26 @@ CONFIG_FILE=${CONFIG_FILE:-$CONFIG_DIR/license-analysis.env}
 DATA_DIR=${DATA_DIR:-/var/lib/license-analysis}
 SERVICE_USER=${SERVICE_USER:-license-analysis}
 PYTHON_BIN=${PYTHON_BIN:-python3}
+ALLOW_NON_KYLIN_INSTALL=${ALLOW_NON_KYLIN_INSTALL:-0}
 VERSION=$(awk -F= '/^version=/{print $2}' "$SOURCE_ROOT/BUILD-INFO" 2>/dev/null || true)
 VERSION=${VERSION:-1.0.0}
 RELEASE_DIR="$PREFIX/releases/$VERSION"
 VENV_DIR="$PREFIX/venv-$VERSION"
+
+os_fingerprint=$(
+  for release_file in /etc/os-release /etc/.kyinfo /etc/kylin-release /etc/system-release; do
+    [[ -r "$release_file" ]] && sed -n '1,120p' "$release_file"
+  done
+  true
+)
+os_fingerprint_upper=${os_fingerprint^^}
+if [[ "$ALLOW_NON_KYLIN_INSTALL" != 1 ]] && \
+   { [[ "$os_fingerprint_upper" != *KYLIN* ]] ||
+     [[ "$os_fingerprint_upper" != *V10* ]] ||
+     [[ "$os_fingerprint_upper" != *SP3* ]]; }; then
+  echo "Kylin V10 SP3 is required by this delivery baseline." >&2
+  exit 2
+fi
 
 if [[ -e "$SOURCE_ROOT/wheelhouse/NOT_DEPLOYABLE.txt" ]]; then
   echo "bundle has no wheelhouse and cannot be installed" >&2
@@ -28,6 +44,10 @@ if [[ ! -d "$SOURCE_ROOT/wheelhouse" ]]; then
 fi
 if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
   echo "Python 3.10-3.12 is required: $PYTHON_BIN not found" >&2
+  exit 2
+fi
+if ! command -v systemctl >/dev/null 2>&1; then
+  echo "systemd/systemctl is required" >&2
   exit 2
 fi
 "$PYTHON_BIN" - <<'PY'

@@ -8,6 +8,7 @@ PYTHON_BIN=${PYTHON_BIN:-python3}
 OUTPUT_DIR=${OUTPUT_DIR:-$PROJECT_ROOT/dist}
 SKIP_WHEELHOUSE=${SKIP_WHEELHOUSE:-0}
 ALLOW_NON_KYLIN_BUILD=${ALLOW_NON_KYLIN_BUILD:-0}
+OS_PACKAGES_DIR=${OS_PACKAGES_DIR:-}
 
 case "$VERSION" in
   *[!0-9A-Za-z._-]*|'') echo "invalid version: $VERSION" >&2; exit 2 ;;
@@ -24,10 +25,24 @@ if not ((3, 10) <= sys.version_info[:2] <= (3, 12)):
     raise SystemExit(f"Python 3.10-3.12 is required, found {sys.version.split()[0]}")
 PY
 
-os_id=$(awk -F= '/^ID=/{gsub(/"/, "", $2); print tolower($2)}' /etc/os-release 2>/dev/null || true)
-if [[ "$os_id" != *kylin* && "$ALLOW_NON_KYLIN_BUILD" != 1 ]]; then
-  echo "This bundle must be built on the same Kylin release as the target." >&2
+os_fingerprint=$(
+  for release_file in /etc/os-release /etc/.kyinfo /etc/kylin-release /etc/system-release; do
+    [[ -r "$release_file" ]] && sed -n '1,120p' "$release_file"
+  done
+  true
+)
+os_fingerprint_upper=${os_fingerprint^^}
+if [[ "$ALLOW_NON_KYLIN_BUILD" != 1 ]] && \
+   { [[ "$os_fingerprint_upper" != *KYLIN* ]] ||
+     [[ "$os_fingerprint_upper" != *V10* ]] ||
+     [[ "$os_fingerprint_upper" != *SP3* ]]; }; then
+  echo "This bundle must be built on Kylin V10 SP3 matching the target." >&2
   echo "For structure-only CI tests on another OS, set ALLOW_NON_KYLIN_BUILD=1." >&2
+  exit 2
+fi
+
+if [[ -n "$OS_PACKAGES_DIR" && ! -d "$OS_PACKAGES_DIR" ]]; then
+  echo "OS_PACKAGES_DIR does not exist: $OS_PACKAGES_DIR" >&2
   exit 2
 fi
 
@@ -42,7 +57,7 @@ python_tag=$($PYTHON_BIN -c 'import sys; print(f"py{sys.version_info.major}{sys.
 mkdir -p "$OUTPUT_DIR"
 work_dir=$(mktemp -d "${TMPDIR:-/tmp}/license-analysis-bundle.XXXXXX")
 trap 'rm -rf "$work_dir"' EXIT
-package_name="license-analysis-${VERSION}-kylin-${arch}-${python_tag}"
+package_name="license-analysis-${VERSION}-kylin-v10sp3-${arch}-${python_tag}"
 payload="$work_dir/$package_name"
 mkdir -p "$payload" "$payload/wheelhouse"
 
@@ -58,6 +73,20 @@ cp "$PROJECT_ROOT"/deploy/kylin/*.service "$payload/deploy/kylin/"
 cp "$PROJECT_ROOT"/deploy/kylin/*.example "$payload/deploy/kylin/"
 cp "$PROJECT_ROOT/doc/许可证分析接口使用说明.md" "$payload/doc/"
 cp "$PROJECT_ROOT/doc/README_许可证分析服务私有化部署_麒麟非Docker版.md" "$payload/doc/"
+
+os_rpm_count=0
+if [[ -n "$OS_PACKAGES_DIR" ]]; then
+  shopt -s nullglob
+  os_rpms=("$OS_PACKAGES_DIR"/*.rpm)
+  shopt -u nullglob
+  if [[ ${#os_rpms[@]} -eq 0 ]]; then
+    echo "OS_PACKAGES_DIR contains no RPM files: $OS_PACKAGES_DIR" >&2
+    exit 2
+  fi
+  mkdir -p "$payload/os-packages"
+  cp "${os_rpms[@]}" "$payload/os-packages/"
+  os_rpm_count=${#os_rpms[@]}
+fi
 
 if [[ "$SKIP_WHEELHOUSE" == 1 ]]; then
   printf '%s\n' 'STRUCTURE TEST ONLY: wheelhouse was intentionally skipped.' > "$payload/wheelhouse/NOT_DEPLOYABLE.txt"
@@ -77,10 +106,12 @@ fi
 cat > "$payload/BUILD-INFO" <<EOF
 package=$package_name
 version=$VERSION
+target_os=Kylin V10 SP3
 build_os=$(grep '^PRETTY_NAME=' /etc/os-release | cut -d= -f2- | tr -d '"')
 architecture=$arch
 python=$($PYTHON_BIN -c 'import platform; print(platform.python_version())')
 wheelhouse_skipped=$SKIP_WHEELHOUSE
+os_rpm_count=$os_rpm_count
 built_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 EOF
 

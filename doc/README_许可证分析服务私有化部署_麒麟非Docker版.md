@@ -1,6 +1,6 @@
 # 许可证分析服务私有化部署 README（麒麟非 Docker 版）
 
-> 适用于目标服务器禁止使用 Docker、仅允许麒麟操作系统，并已提供信创版 MongoDB 的场景。本方案采用“离线 `tar.gz` 交付包 + Python 虚拟环境 + systemd + 外部 MongoDB 6.0”，不在目标服务器安装或启动 MongoDB。MongoDB 6.0 为首选版本。
+> 适用于目标服务器使用麒麟 V10 SP3、yum 源可能不完整，并已提供信创版 MongoDB 的场景。本方案采用“离线 `tar.gz` 交付包 + Python 虚拟环境 + systemd + 外部 MongoDB 6.0”，不在目标服务器安装或启动 MongoDB。MongoDB 6.0 为首选版本。
 
 ## 1. 服务信息与方案结论
 
@@ -9,13 +9,13 @@
 | 服务名称 | 许可证分析服务（License Analysis API） |
 | 接口版本 | `1.0.0` |
 | 部署方式 | 非 Docker；离线 tar 包安装，systemd 托管 |
-| 操作系统 | 麒麟服务器操作系统，x86_64 或 aarch64；交付包必须按架构分别构建 |
+| 操作系统 | 麒麟 V10 SP3，x86_64 或 aarch64；交付包必须按架构分别构建 |
 | Python | 3.10～3.12，建议 3.10/3.11 |
 | 数据库 | 优先使用现有信创版 MongoDB 6.0 |
 | API 端口 | `8002/tcp`，可修改 |
 | 健康检查 | `GET /health`；就绪检查同时调用仓库数量接口 |
 | 日志 | systemd journal：`journalctl -u license-analysis` |
-| 当前验证范围 | 已在 Linux x86_64 完成完整 wheelhouse 构建、离线安装、ScanCode 预检、临时原生 API 启动及 MongoDB 查询；正式麒麟包仍须在匹配的麒麟/CPU/Python 环境构建并验收 |
+| 当前验证范围 | 已在 Linux x86_64 完成完整 wheelhouse 构建、离线安装、ScanCode 预检、临时原生 API 启动及 MongoDB 查询；正式包仍须在麒麟 V10 SP3 且匹配 CPU/Python 的环境构建并验收 |
 
 当前功能范围：
 
@@ -28,9 +28,13 @@
 
 服务使用本地 ScanCode Toolkit，不使用已废弃的轻量扫描器，不依赖源图或其他代码检索服务。
 
+### 1.1 容器与交付方式说明
+
+平台的“Docker 不直接支持”要求需区分运行依赖和交付介质。本服务本质上是 Python 进程，ScanCode 和 MongoDB 访问都不要求 Docker 守护进程，因此不属于“必须转为 container 并由 K8s 管理”的服务。本次选择原生 tar 包交付和 systemd 运行，目标机无需 Docker/containerd。如平台后续统一要求 K8s，再单独增加离线容器镜像 tar 和 K8s 资源清单，不与本交付包混用。
+
 ## 2. 数据库选型
 
-对方可提供 MySQL 8.0、MongoDB 4.2/5.0/6.0、PostgreSQL 14。当前代码原生使用 MongoDB 文档结构保存许可证树、冲突列表和扫描结果，因此选择 MongoDB 可以避免修改持久化模型，风险最低。
+对方可提供 MySQL 8.0、MongoDB 4.2/5.0/6.0、PostgreSQL 14/16（16 待确认）。当前代码原生使用 MongoDB 文档结构保存许可证树、冲突列表和扫描结果，因此选择 MongoDB 可以避免修改持久化模型，风险最低。
 
 | 数据库 | 本方案状态 | 说明 |
 | --- | --- | --- |
@@ -38,7 +42,7 @@
 | 信创 MongoDB 5.0 | 备选 | 需单独完成驱动、认证和索引兼容测试 |
 | 信创 MongoDB 4.2 | 不建议 | 版本较旧，不作为本次交付基线 |
 | MySQL 8.0 | 不采用 | 需切换到另一套 MySQL 持久化实现 |
-| PostgreSQL 14 | 不采用 | 当前没有 PostgreSQL 存储实现 |
+| PostgreSQL 14/16 | 不采用 | 当前没有 PostgreSQL 存储实现，16 是否可用不影响本方案 |
 
 信创 MongoDB 应兼容标准 MongoDB 协议及以下能力：SCRAM 认证、`find/update/upsert`、`bulkWrite`、BSON 嵌套文档、唯一索引和普通索引。正式部署前使用本交付包的 `preflight.py` 验证。
 
@@ -69,13 +73,14 @@
 完整离线包解压后结构：
 
 ```text
-license-analysis-1.0.0-kylin-<arch>-<python>/
+license-analysis-1.0.0-kylin-v10sp3-<arch>-<python>/
 ├── BUILD-INFO
 ├── SHA256SUMS
 ├── run_http_service.py
 ├── requirements-kylin.txt
 ├── scancode_toolkit-31.1.1rc0-py3-none-any.whl
 ├── wheelhouse/                    # 与目标麒麟/CPU/Python 匹配的离线 wheel
+├── os-packages/                  # 可选；完整 yum 源下准备的基础 RPM 及闭包
 ├── src/                           # API、ScanCode 调用和许可证分析代码
 ├── database/data/
 │   ├── license_info.json
@@ -108,14 +113,14 @@ license-analysis-1.0.0-kylin-<arch>-<python>/
 
 建议资源为 8 核 CPU、16 GB 内存、100 GB 可用磁盘；32 核、64 GB、1.5 TB 配置充足。目标服务器需要：
 
-1. 麒麟服务器操作系统和 systemd；
+1. 麒麟 V10 SP3 和 systemd；
 2. Python 3.10～3.12，且 `python3 -m venv` 可用；
 3. `libicu` 运行库、`curl`、`tar`、`gzip`；
 4. URL 检测还需要 `git` 和 GitHub 网络访问；
 5. 部署管理员可执行 `sudo`，平台网段可访问本机 `8002`；
 6. 本机能访问信创 MongoDB 6.0 的 IP 和 27017 端口。
 
-目标机不需要 `gcc`、`g++`、`python-devel`、`libicu-devel` 等编译工具；这些仅在制作 wheelhouse 的联网构建机使用。缺少运行包时，应由系统管理员从对应麒麟安装介质或内部 RPM 源安装，不能混用 Ubuntu/Debian 包。
+目标机不需要 `gcc`、`g++`、`python-devel`、`libicu-devel` 等编译工具；这些仅在制作 wheelhouse 的联网构建机使用。缺少运行包时，应由系统管理员从麒麟 V10 SP3 安装介质或完整 RPM 源收集依赖闭包，放入交付包的 `os-packages/`。不能混用其他麒麟版本或 Ubuntu/Debian 包。
 
 检查：
 
@@ -134,7 +139,7 @@ systemctl --version
 
 Python 的 PyICU 等依赖包含本地编译产物。构建机必须满足：
 
-- 与目标机相同的麒麟大版本/服务包；
+- 麒麟 V10 SP3，并与目标机补丁级别尽量一致；
 - 与目标机相同 CPU 架构（x86_64 或 aarch64）；
 - 与目标机相同 Python 次版本；
 - 安装 Python 开发包、C/C++ 编译器和 ICU 开发包。
@@ -152,14 +157,24 @@ PYTHON_BIN=/usr/bin/python3 \
   bash deploy/kylin/build_offline_bundle.sh 1.0.0
 ```
 
+如目标机可能缺少 Python/venv、ICU 等基础 RPM，先由系统管理员在完整的麒麟 V10 SP3 软件源环境中收集所需 RPM 和全部依赖，再一并打包：
+
+```bash
+PYTHON_BIN=/usr/bin/python3 \
+OS_PACKAGES_DIR=/opt/license-analysis-offline-rpms \
+  bash deploy/kylin/build_offline_bundle.sh 1.0.0
+```
+
+`OS_PACKAGES_DIR` 只接受 RPM 目录，构建脚本会在目录为空时拒绝构建。RPM 具体包名受平台 Python 版本和内部源影响，必须由对方麒麟管理员确认，不在 Ubuntu 上下载替代 RPM。
+
 生成：
 
 ```text
-dist/license-analysis-1.0.0-kylin-x86_64-py311.tar.gz
-dist/license-analysis-1.0.0-kylin-x86_64-py311.tar.gz.sha256
+dist/license-analysis-1.0.0-kylin-v10sp3-x86_64-py311.tar.gz
+dist/license-analysis-1.0.0-kylin-v10sp3-x86_64-py311.tar.gz.sha256
 ```
 
-ARM64/Python 3.11 构建机会生成 `...-kylin-aarch64-py311.tar.gz`。构建过程访问 Python 包源仅发生在联网构建机；目标机安装使用 `--no-index`，不会联网。安装脚本会同时校验 CPU 架构和 Python 主/次版本，不匹配时拒绝安装。
+ARM64/Python 3.11 构建机会生成 `...-kylin-v10sp3-aarch64-py311.tar.gz`。构建过程访问 Python 包源仅发生在联网构建机；目标机安装使用 `--no-index`，不会联网。安装脚本会校验麒麟 V10 SP3、CPU 架构和 Python 主/次版本，不匹配时拒绝安装。
 
 ## 7. MongoDB 6.0 准备
 
@@ -192,10 +207,16 @@ db.createUser({
 
 ```bash
 cd /opt/install-media
-sha256sum -c license-analysis-1.0.0-kylin-x86_64-py311.tar.gz.sha256
-tar -xzf license-analysis-1.0.0-kylin-x86_64-py311.tar.gz
-cd license-analysis-1.0.0-kylin-x86_64-py311
+sha256sum -c license-analysis-1.0.0-kylin-v10sp3-x86_64-py311.tar.gz.sha256
+tar -xzf license-analysis-1.0.0-kylin-v10sp3-x86_64-py311.tar.gz
+cd license-analysis-1.0.0-kylin-v10sp3-x86_64-py311
 sha256sum -c SHA256SUMS
+```
+
+如交付包包含 `os-packages/`，先由系统管理员审核 RPM 清单并离线安装；不建议由应用脚本自动修改系统包：
+
+```bash
+sudo yum --disablerepo='*' localinstall os-packages/*.rpm
 ```
 
 ### 8.2 安装应用和 systemd 单元
