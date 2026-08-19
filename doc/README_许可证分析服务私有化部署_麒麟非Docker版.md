@@ -72,6 +72,21 @@
 
 交付物由构建脚本从 `license-check` 仓库中裁剪生成，不直接压缩整个源码仓库。不会包含 `.git`、本机配置、批量扫描清单、历史结果、开发文档或与运行无关的脚本。
 
+根据是否能获得匹配的麒麟构建机，交付物分为两类：
+
+| 交付物 | 生成环境 | 用途 |
+| --- | --- | --- |
+| `license-analysis-<version>-kylin-v10sp3-build-source.tar.gz` | 开发机可生成 | 交给对方在麒麟 V10 SP3 构建机上二次构建，不能直接安装 |
+| `license-analysis-<version>-kylin-v10sp3-<arch>-py<version>.tar.gz` | 匹配的麒麟 V10 SP3/CPU/Python | 最终离线安装包，解压后执行 `install.sh` |
+
+如开发方没有匹配的麒麟构建机，先在开发机执行：
+
+```bash
+bash deploy/kylin/build_source_handoff.sh 1.0.0
+```
+
+将生成的源包、`.sha256` 文件和本 README 交给对方。源包内已包含必要源码、规则库、ScanCode wheel、构建脚本和文档，但尚未包含与目标 CPU/ICU 匹配的完整 wheelhouse。
+
 完整离线包解压后结构：
 
 ```text
@@ -149,7 +164,7 @@ Python 的 PyICU 等依赖包含本地编译产物。构建机必须满足：
 
 ### 6.2 构建命令
 
-在联网麒麟构建机进入源码目录：
+在联网麒麟构建机进入完整源码目录，或解压上述 `build-source.tar.gz` 后进入其目录：
 
 ```bash
 cd /opt/build/license-check
