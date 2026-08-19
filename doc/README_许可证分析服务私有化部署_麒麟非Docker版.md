@@ -70,6 +70,8 @@
 
 ## 4. 交付物目录
 
+交付物由构建脚本从 `license-check` 仓库中裁剪生成，不直接压缩整个源码仓库。不会包含 `.git`、本机配置、批量扫描清单、历史结果、开发文档或与运行无关的脚本。
+
 完整离线包解压后结构：
 
 ```text
@@ -78,8 +80,7 @@ license-analysis-1.0.0-kylin-v10sp3-<arch>-<python>/
 ├── SHA256SUMS
 ├── run_http_service.py
 ├── requirements-kylin.txt
-├── scancode_toolkit-31.1.1rc0-py3-none-any.whl
-├── wheelhouse/                    # 与目标麒麟/CPU/Python 匹配的离线 wheel
+├── wheelhouse/                    # ScanCode 及与目标麒麟/CPU/Python 匹配的全部离线 wheel
 ├── os-packages/                  # 可选；完整 yum 源下准备的基础 RPM 及闭包
 ├── src/                           # API、ScanCode 调用和许可证分析代码
 ├── database/data/

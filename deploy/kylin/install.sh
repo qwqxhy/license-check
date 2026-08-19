@@ -84,7 +84,7 @@ install -d -o "$SERVICE_USER" -g "$SERVICE_USER" -m 0750 \
 
 cp -a "$SOURCE_ROOT/run_http_service.py" "$SOURCE_ROOT/src" "$SOURCE_ROOT/database" \
   "$SOURCE_ROOT/deploy" "$SOURCE_ROOT/doc" "$SOURCE_ROOT/requirements-kylin.txt" \
-  "$SOURCE_ROOT/scancode_toolkit-31.1.1rc0-py3-none-any.whl" "$RELEASE_DIR/"
+  "$RELEASE_DIR/"
 chown -R root:root "$RELEASE_DIR"
 ln -sfn "$RELEASE_DIR" "$PREFIX/current"
 
@@ -92,7 +92,7 @@ rm -rf "$VENV_DIR"
 "$PYTHON_BIN" -m venv --copies "$VENV_DIR"
 "$VENV_DIR/bin/python" -m pip install --no-index --find-links "$SOURCE_ROOT/wheelhouse" \
   --requirement "$SOURCE_ROOT/requirements-kylin.txt" \
-  "$SOURCE_ROOT/scancode_toolkit-31.1.1rc0-py3-none-any.whl"
+  "$SOURCE_ROOT/wheelhouse/scancode_toolkit-31.1.1rc0-py3-none-any.whl"
 "$VENV_DIR/bin/python" -m pip install --no-index --find-links "$SOURCE_ROOT/wheelhouse" \
   --no-deps --force-reinstall 'spdx-tools==0.6.1'
 ln -sfn "$VENV_DIR" "$PREFIX/venv"

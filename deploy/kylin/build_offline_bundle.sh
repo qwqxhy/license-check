@@ -63,7 +63,6 @@ mkdir -p "$payload" "$payload/wheelhouse"
 
 cp "$PROJECT_ROOT/run_http_service.py" "$payload/"
 cp "$PROJECT_ROOT/requirements-kylin.txt" "$payload/"
-cp "$PROJECT_ROOT/scancode_toolkit-31.1.1rc0-py3-none-any.whl" "$payload/"
 mkdir -p "$payload/src" "$payload/database" "$payload/doc" "$payload/deploy/kylin"
 cp "$PROJECT_ROOT"/src/*.py "$payload/src/"
 cp -a "$PROJECT_ROOT/database/data" "$payload/database/"
