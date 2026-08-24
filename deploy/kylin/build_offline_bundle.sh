@@ -119,8 +119,12 @@ EOF
   find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
 )
 
-archive="$OUTPUT_DIR/$package_name.tar.gz"
+archive_name="$package_name.tar.gz"
+archive="$OUTPUT_DIR/$archive_name"
 tar -C "$work_dir" -czf "$archive" "$package_name"
-sha256sum "$archive" > "$archive.sha256"
+(
+  cd "$OUTPUT_DIR"
+  sha256sum "$archive_name" > "$archive_name.sha256"
+)
 echo "created: $archive"
 echo "checksum: $archive.sha256"
