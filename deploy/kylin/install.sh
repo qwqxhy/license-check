@@ -97,6 +97,23 @@ rm -rf "$VENV_DIR"
   --no-deps --force-reinstall 'spdx-tools==0.6.1'
 ln -sfn "$VENV_DIR" "$PREFIX/venv"
 
+# ScanCode builds its license index below site-packages on the first real scan.
+# Build it now as root so the unprivileged service user can use the read-only
+# application environment later.
+warmup_dir=$(mktemp -d "$DATA_DIR/scancode-tmp/install-warmup.XXXXXX")
+warmup_input="$warmup_dir/input"
+warmup_output="$warmup_dir/result.json"
+mkdir -p "$warmup_input"
+printf '%s\n' 'MIT License' > "$warmup_input/LICENSE"
+SCANCODE_CACHE="$DATA_DIR/scancode-cache" \
+SCANCODE_TEMP="$DATA_DIR/scancode-tmp" \
+TMPDIR="$DATA_DIR/scancode-tmp" \
+  "$VENV_DIR/bin/scancode" --license --json-pp "$warmup_output" "$warmup_input"
+test -s "$warmup_output"
+rm -rf "$warmup_dir"
+chown -R "$SERVICE_USER:$SERVICE_USER" "$DATA_DIR"
+echo "ScanCode license index initialized."
+
 if [[ ! -f "$CONFIG_FILE" ]]; then
   install -o root -g "$SERVICE_USER" -m 0640 "$SOURCE_ROOT/deploy/kylin/license-analysis.env.example" "$CONFIG_FILE"
   echo "created configuration: $CONFIG_FILE"

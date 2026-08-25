@@ -6,6 +6,7 @@ import platform
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from pymongo import MongoClient
@@ -41,6 +42,24 @@ def main() -> int:
         marker.write_text("ok", encoding="utf-8")
         marker.unlink()
         print(f"[ OK ] writable: {key}={path}")
+
+    scan_env = os.environ.copy()
+    with tempfile.TemporaryDirectory(prefix="preflight-", dir=scan_env["SCANCODE_TEMP"]) as temp_dir:
+        temp_path = Path(temp_dir)
+        scan_input = temp_path / "input"
+        scan_input.mkdir()
+        (scan_input / "LICENSE").write_text("MIT License\n", encoding="utf-8")
+        scan_output = temp_path / "result.json"
+        proc = subprocess.run(
+            [scancode, "--license", "--json-pp", str(scan_output), str(scan_input)],
+            text=True,
+            capture_output=True,
+            timeout=180,
+            env=scan_env,
+        )
+        if proc.returncode != 0 or not scan_output.is_file():
+            fail((proc.stderr or proc.stdout or "ScanCode license scan failed").strip())
+    print("[ OK ] ScanCode license scan and index access")
 
     mongo_url = os.getenv("MONGODB_URL", "").strip()
     if not mongo_url or "CHANGE_ME" in mongo_url:

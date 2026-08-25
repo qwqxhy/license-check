@@ -77,6 +77,7 @@
 | 交付物 | 生成环境 | 用途 |
 | --- | --- | --- |
 | `license-analysis-<version>-kylin-v10sp3-build-source.tar.gz` | 开发机可生成 | 交给对方在麒麟 V10 SP3 构建机上二次构建，不能直接安装 |
+| `python-3.11.14-kylin-v10sp3-<arch>-runtime.tar.gz` | 匹配的麒麟 V10 SP3/CPU | 为只有 Python 3.7 的内网 ECS 安装应用专用 Python 3.11 |
 | `license-analysis-<version>-kylin-v10sp3-<arch>-py<version>.tar.gz` | 匹配的麒麟 V10 SP3/CPU/Python | 最终离线安装包，解压后执行 `install.sh` |
 
 如开发方没有匹配的麒麟构建机，先在开发机执行：
@@ -103,6 +104,8 @@ license-analysis-1.0.0-kylin-v10sp3-<arch>-<python>/
 │   └── license_term.json
 ├── deploy/kylin/
 │   ├── install.sh
+│   ├── build_python_runtime_bundle.sh
+│   ├── collect_python_runtime_rpms.sh
 │   ├── init_mongodb.py
 │   ├── preflight.py
 │   ├── healthcheck.sh
@@ -130,7 +133,7 @@ license-analysis-1.0.0-kylin-v10sp3-<arch>-<python>/
 建议资源为 8 核 CPU、16 GB 内存、100 GB 可用磁盘；32 核、64 GB、1.5 TB 配置充足。目标服务器需要：
 
 1. 麒麟 V10 SP3 和 systemd；
-2. Python 3.10～3.12，且 `python3 -m venv` 可用；
+2. 应用专用 Python 3.10～3.12，且 `python -m venv` 可用；麒麟自带 Python 3.7 保留不动；
 3. `libicu` 运行库、`curl`、`tar`、`gzip`；
 4. URL 检测还需要 `git` 和 GitHub 网络访问；
 5. 部署管理员可执行 `sudo`，平台网段可访问本机 `8002`；
@@ -143,13 +146,47 @@ license-analysis-1.0.0-kylin-v10sp3-<arch>-<python>/
 ```bash
 cat /etc/os-release
 uname -m
-python3 --version
-python3 -m venv /tmp/license-venv-check
+/opt/python3.11/bin/python3.11 --version
+/opt/python3.11/bin/python3.11 -m venv /tmp/license-venv-check
 curl --version
 systemctl --version
 ```
 
 ## 6. 联网麒麟构建机：制作离线 tar 包
+
+### 6.0 目标机只有 Python 3.7 时的交付物
+
+麒麟 V10 SP3 可能自带 Python 3.7，不要替换 `/usr/bin/python3`。在与目标机同版本、同架构的联网麒麟构建机上，先将 Python 3.11.14 安装到 `/opt/python3.11`。为纯内网 ECS 收集运行库 RPM 及依赖闭包：
+
+```bash
+cd /data/license-analysis-build/license-analysis-1.0.0-kylin-v10sp3-build-source
+chmod +x deploy/kylin/collect_python_runtime_rpms.sh
+
+PYTHON_PREFIX=/opt/python3.11 \
+OUTPUT_DIR=/data/license-analysis-build/python-runtime-rpms \
+  bash deploy/kylin/collect_python_runtime_rpms.sh
+```
+
+如脚本提示缺少 `dnf download`/`yumdownloader`，仅在这台联网构建机安装麒麟提供的下载插件或 `yum-utils`，然后重试。收集完成后生成独立运行时包：
+
+```bash
+cd /data/license-analysis-build/license-analysis-1.0.0-kylin-v10sp3-build-source
+chmod +x deploy/kylin/build_python_runtime_bundle.sh
+
+PYTHON_PREFIX=/opt/python3.11 \
+OS_PACKAGES_DIR=/data/license-analysis-build/python-runtime-rpms \
+OUTPUT_DIR=/data/license-analysis-build/final-dist \
+  bash deploy/kylin/build_python_runtime_bundle.sh
+```
+
+生成：
+
+```text
+python-3.11.14-kylin-v10sp3-x86_64-runtime.tar.gz
+python-3.11.14-kylin-v10sp3-x86_64-runtime.tar.gz.sha256
+```
+
+该包与应用包分开交付，固定安装到 `/opt/python3.11`，不修改系统 Python 3.7。二进制运行时仍依赖麒麟的 glibc、OpenSSL、libffi、zlib、bzip2、xz、SQLite、readline 等动态库，因此必须在匹配的麒麟 V10 SP3/x86_64 上制作和验收。如目标系统缺失运行库，将对应 RPM 依赖闭包放入 `OS_PACKAGES_DIR` 后重新生成运行时包。
 
 ### 6.1 关键要求
 
@@ -170,6 +207,14 @@ Python 的 PyICU 等依赖包含本地编译产物。构建机必须满足：
 cd /opt/build/license-check
 chmod +x deploy/kylin/*.sh
 PYTHON_BIN=/usr/bin/python3 \
+  bash deploy/kylin/build_offline_bundle.sh 1.0.0
+```
+
+如使用上述独立 Python 3.11，应改为：
+
+```bash
+PYTHON_BIN=/opt/python3.11/bin/python3.11 \
+OUTPUT_DIR=/data/license-analysis-build/final-dist \
   bash deploy/kylin/build_offline_bundle.sh 1.0.0
 ```
 
@@ -217,6 +262,25 @@ db.createUser({
 
 ## 8. 内网麒麟服务器：安装步骤
 
+### 8.0 首先安装应用专用 Python 3.11
+
+如内网 ECS 只有系统 Python 3.7，先传入 Python 运行时包及其 `.sha256` 文件，在同一目录执行：
+
+```bash
+sha256sum -c python-3.11.14-kylin-v10sp3-x86_64-runtime.tar.gz.sha256
+tar -xzf python-3.11.14-kylin-v10sp3-x86_64-runtime.tar.gz
+cd python-3.11.14-kylin-v10sp3-x86_64-runtime
+sha256sum -c SHA256SUMS
+sudo bash install-python-runtime.sh
+```
+
+验证：
+
+```bash
+/opt/python3.11/bin/python3.11 --version
+/opt/python3.11/bin/python3.11 -c 'import ssl,sqlite3,bz2,lzma,ctypes,readline,venv; print("Python modules OK")'
+```
+
 ### 8.1 传输和校验
 
 将 tar 包和 `.sha256` 文件通过受控介质传入目标服务器：
@@ -238,7 +302,7 @@ sudo yum --disablerepo='*' localinstall os-packages/*.rpm
 ### 8.2 安装应用和 systemd 单元
 
 ```bash
-sudo bash deploy/kylin/install.sh
+sudo PYTHON_BIN=/opt/python3.11/bin/python3.11 bash deploy/kylin/install.sh
 ```
 
 脚本执行以下操作，但不会直接启动服务：
@@ -247,8 +311,9 @@ sudo bash deploy/kylin/install.sh
 2. 安装程序到 `/opt/license-analysis/releases/1.0.0`；
 3. 使用离线 wheelhouse 创建虚拟环境；
 4. 创建数据、缓存和临时目录；
-5. 安装 systemd 单元；
-6. 首次创建 `/etc/license-analysis/license-analysis.env`。
+5. 预生成 ScanCode 许可证索引，避免低权限服务用户首次扫描时写入 `site-packages`；
+6. 安装 systemd 单元；
+7. 首次创建 `/etc/license-analysis/license-analysis.env`。
 
 ## 9. 配置参数
 
@@ -317,7 +382,7 @@ sudo -u license-analysis bash -c '
 '
 ```
 
-预期全部显示 `[ OK ]`，包括：Python、ScanCode、三个可写目录、MongoDB 版本和规则库数量。信创 MongoDB 如果不兼容标准协议，会在这一步暴露，而不是等到平台联调时发现。
+预期全部显示 `[ OK ]`，包括：Python、ScanCode 真实许可证扫描、三个可写目录、MongoDB 版本和规则库数量。信创 MongoDB 如果不兼容标准协议，会在这一步暴露，而不是等到平台联调时发现。
 
 ## 12. 服务启停、状态和日志
 
